@@ -1,0 +1,5350 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Simulador Test de Conducir - Agadir (FR → ES)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;max-width:1000px;margin:12px auto;padding:12px;}
+    header{display:flex;justify-content:space-between;align-items:center;}
+    h1{font-size:20px;margin:0;}
+    .small{font-size:13px;color:#444;}
+    .controls{margin:12px 0;}
+    .question{border:1px solid #ddd;padding:14px;border-radius:8px;background:#fafafa;margin-top:10px;}
+    .option{padding:10px;border-radius:6px;border:1px solid #eee;margin-top:8px;cursor:pointer;}
+    .option.correct{background:#e6ffea;border-color:#7bd48a;}
+    .option.wrong{background:#ffe6e6;border-color:#e07a7a;}
+    button{padding:8px 12px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer;margin-right:8px;}
+    footer{font-size:13px;color:#666;margin-top:18px;}
+    .hidden{display:none;}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Simulador Test de Conducir - Agadir (FR → ES)</h1>
+      <div class="small">Preguntas en francés con traducción al español. Basado en el estilo oficial marroquí (práctica, no preguntas oficiales textuales).</div>
+    </div>
+    <div class="small">Archivo creado para ti</div>
+  </header>
+
+  <div class="controls">
+    Modo:
+    <select id="mode">
+      <option value="practice">Práctica (corrección inmediata)</option>
+      <option value="exam">Examen (resultado al final)</option>
+    </select>
+    <span id="qcount" class="small"></span>
+    <button id="shuffle">Mezclar preguntas</button>
+  </div>
+
+  <div id="main">
+    <div id="qbox" class="question">
+      <div id="qnum" class="small"></div>
+      <div id="qfr" style="font-weight:700;margin-top:8px;"></div>
+      <div id="qes" class="small" style="margin-top:6px;color:#222;"></div>
+      <div id="options" style="margin-top:12px;"></div>
+      <div style="margin-top:12px;">
+        <button id="next">Siguiente</button>
+        <button id="showAnswer">Mostrar respuesta</button>
+        <button id="restart">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="result" class="hidden">
+      <h3>Resultados</h3>
+      <div id="score"></div>
+      <button id="retry">Volver a intentar</button>
+    </div>
+  </div>
+
+  <footer>Consejos: Practica en modo "Práctica" para aprender traducciones, luego usa "Examen". Puedes editar el archivo para ajustar preguntas.</footer>
+
+<script>
+function shuffleArray(a){ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+const QUESTIONS = [
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant en ville ?",
+    "es": "¿Qué documento debe llevar consigo al conducir  en ciudad ?",
+    "options": [
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      },
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      },
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation?",
+    "es": "¿Para qué sirve el triángulo de señalización?",
+    "options": [
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      },
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      },
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant?",
+    "es": "¿Cuándo debe usar el intermitente?",
+    "options": [
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      },
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos?",
+    "options": [
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      },
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana?",
+    "options": [
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      },
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      },
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza?",
+    "options": [
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence en ville ?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia  en ciudad ?",
+    "options": [
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire?",
+    "es": "En carretera mojada, ¿qué debe hacer?",
+    "options": [
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      },
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu?",
+    "es": "¿Qué significa una línea blanca continua en el centro?",
+    "options": [
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      },
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant sur autoroute ?",
+    "es": "¿Qué hacer si está cansado al volante  en autopista ?",
+    "options": [
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      },
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville?",
+    "es": "¿Cuándo colocar el triángulo en ciudad?",
+    "options": [
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      },
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche la nuit ?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca  de noche ?",
+    "options": [
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      },
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares en ville ?",
+    "es": "¿Cuándo hay que encender las luces  en ciudad ?",
+    "options": [
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant?",
+    "es": "¿Qué significa el semáforo rojo intermitente?",
+    "options": [
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      },
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture?",
+    "es": "¿Cuándo hay que llevar el cinturón?",
+    "options": [
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      },
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      },
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS?",
+    "es": "¿Cuál es la función del ABS?",
+    "options": [
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      },
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      },
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant?",
+    "es": "¿Qué documento debe llevar consigo al conducir?",
+    "options": [
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      },
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      },
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation?",
+    "es": "¿Para qué sirve el triángulo de señalización?",
+    "options": [
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      },
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant en ville ?",
+    "es": "¿Cuándo debe usar el intermitente  en ciudad ?",
+    "options": [
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      },
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      },
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc sur autoroute ?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos  en autopista ?",
+    "options": [
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      },
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana?",
+    "options": [
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      },
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      },
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      },
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza?",
+    "options": [
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      },
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence la nuit ?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia  de noche ?",
+    "options": [
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire?",
+    "es": "En carretera mojada, ¿qué debe hacer?",
+    "options": [
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu en ville ?",
+    "es": "¿Qué significa una línea blanca continua en el centro  en ciudad ?",
+    "options": [
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      },
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización?",
+    "options": [
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant?",
+    "es": "¿Qué hacer si está cansado al volante?",
+    "options": [
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      },
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      },
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville?",
+    "es": "¿Cuándo colocar el triángulo en ciudad?",
+    "options": [
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca?",
+    "options": [
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      },
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares sur autoroute ?",
+    "es": "¿Cuándo hay que encender las luces  en autopista ?",
+    "options": [
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada?",
+    "options": [
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant en ville ?",
+    "es": "¿Qué significa el semáforo rojo intermitente  en ciudad ?",
+    "options": [
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      },
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      },
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture?",
+    "es": "¿Cuándo hay que llevar el cinturón?",
+    "options": [
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      },
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      },
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS?",
+    "es": "¿Cuál es la función del ABS?",
+    "options": [
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      },
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      },
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant?",
+    "es": "¿Qué documento debe llevar consigo al conducir?",
+    "options": [
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      },
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      },
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      },
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation la nuit ?",
+    "es": "¿Para qué sirve el triángulo de señalización  de noche ?",
+    "options": [
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      },
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant?",
+    "es": "¿Cuándo debe usar el intermitente?",
+    "options": [
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      },
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos?",
+    "options": [
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc en ville ?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca  en ciudad ?",
+    "options": [
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      },
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana?",
+    "options": [
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      },
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      },
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore sur autoroute ?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza  en autopista ?",
+    "options": [
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      },
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      },
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia?",
+    "options": [
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      },
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire?",
+    "es": "En carretera mojada, ¿qué debe hacer?",
+    "options": [
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      },
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu?",
+    "es": "¿Qué significa una línea blanca continua en el centro?",
+    "options": [
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      },
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant en ville ?",
+    "es": "¿Qué hacer si está cansado al volante  en ciudad ?",
+    "options": [
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      },
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville?",
+    "es": "¿Cuándo colocar el triángulo en ciudad?",
+    "options": [
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      },
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca?",
+    "options": [
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      },
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares la nuit ?",
+    "es": "¿Cuándo hay que encender las luces  de noche ?",
+    "options": [
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      },
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada?",
+    "options": [
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      },
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant?",
+    "es": "¿Qué significa el semáforo rojo intermitente?",
+    "options": [
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture sur autoroute ?",
+    "es": "¿Cuándo hay que llevar el cinturón  en autopista ?",
+    "options": [
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      },
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      },
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS en ville ?",
+    "es": "¿Cuál es la función del ABS  en ciudad ?",
+    "options": [
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      },
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      },
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant?",
+    "es": "¿Qué documento debe llevar consigo al conducir?",
+    "options": [
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      },
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      },
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation?",
+    "es": "¿Para qué sirve el triángulo de señalización?",
+    "options": [
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant?",
+    "es": "¿Cuándo debe usar el intermitente?",
+    "options": [
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      },
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      },
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos?",
+    "options": [
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca?",
+    "options": [
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana?",
+    "options": [
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      },
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      },
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore en ville ?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza  en ciudad ?",
+    "options": [
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      },
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia?",
+    "options": [
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire la nuit ?",
+    "es": "En carretera mojada, ¿qué debe hacer  de noche ?",
+    "options": [
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu sur autoroute ?",
+    "es": "¿Qué significa una línea blanca continua en el centro  en autopista ?",
+    "options": [
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      },
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant?",
+    "es": "¿Qué hacer si está cansado al volante?",
+    "options": [
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      },
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville?",
+    "es": "¿Cuándo colocar el triángulo en ciudad?",
+    "options": [
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche en ville ?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca  en ciudad ?",
+    "options": [
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares?",
+    "es": "¿Cuándo hay que encender las luces?",
+    "options": [
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada?",
+    "options": [
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant?",
+    "es": "¿Qué significa el semáforo rojo intermitente?",
+    "options": [
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      },
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture?",
+    "es": "¿Cuándo hay que llevar el cinturón?",
+    "options": [
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      },
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      },
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      },
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS?",
+    "es": "¿Cuál es la función del ABS?",
+    "options": [
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      },
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant?",
+    "es": "¿Qué documento debe llevar consigo al conducir?",
+    "options": [
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      },
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      },
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation en ville ?",
+    "es": "¿Para qué sirve el triángulo de señalización  en ciudad ?",
+    "options": [
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      },
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      },
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant la nuit ?",
+    "es": "¿Cuándo debe usar el intermitente  de noche ?",
+    "options": [
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      },
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      },
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos?",
+    "options": [
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca?",
+    "options": [
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana?",
+    "options": [
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      },
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      },
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza?",
+    "options": [
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      },
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia?",
+    "options": [
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      },
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire en ville ?",
+    "es": "En carretera mojada, ¿qué debe hacer  en ciudad ?",
+    "options": [
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      },
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu?",
+    "es": "¿Qué significa una línea blanca continua en el centro?",
+    "options": [
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      },
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización?",
+    "options": [
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant?",
+    "es": "¿Qué hacer si está cansado al volante?",
+    "options": [
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      },
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville sur autoroute ?",
+    "es": "¿Cuándo colocar el triángulo en ciudad  en autopista ?",
+    "options": [
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca?",
+    "options": [
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      },
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares?",
+    "es": "¿Cuándo hay que encender las luces?",
+    "options": [
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé en ville ?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada  en ciudad ?",
+    "options": [
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      },
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant?",
+    "es": "¿Qué significa el semáforo rojo intermitente?",
+    "options": [
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      },
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture?",
+    "es": "¿Cuándo hay que llevar el cinturón?",
+    "options": [
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      },
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      },
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS?",
+    "es": "¿Cuál es la función del ABS?",
+    "options": [
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      },
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      },
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant?",
+    "es": "¿Qué documento debe llevar consigo al conducir?",
+    "options": [
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      },
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      },
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation?",
+    "es": "¿Para qué sirve el triángulo de señalización?",
+    "options": [
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      },
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant?",
+    "es": "¿Cuándo debe usar el intermitente?",
+    "options": [
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      },
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc en ville ?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos  en ciudad ?",
+    "options": [
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc sur autoroute ?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca  en autopista ?",
+    "options": [
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      },
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana?",
+    "options": [
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      },
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      },
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza?",
+    "options": [
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      },
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia?",
+    "options": [
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire?",
+    "es": "En carretera mojada, ¿qué debe hacer?",
+    "options": [
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      },
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu la nuit ?",
+    "es": "¿Qué significa una línea blanca continua en el centro  de noche ?",
+    "options": [
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      },
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation en ville ?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización  en ciudad ?",
+    "options": [
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant?",
+    "es": "¿Qué hacer si está cansado al volante?",
+    "options": [
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      },
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville?",
+    "es": "¿Cuándo colocar el triángulo en ciudad?",
+    "options": [
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      },
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca?",
+    "options": [
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      },
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares?",
+    "es": "¿Cuándo hay que encender las luces?",
+    "options": [
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé sur autoroute ?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada  en autopista ?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      },
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant?",
+    "es": "¿Qué significa el semáforo rojo intermitente?",
+    "options": [
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      },
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture en ville ?",
+    "es": "¿Cuándo hay que llevar el cinturón  en ciudad ?",
+    "options": [
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      },
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      },
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      },
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS?",
+    "es": "¿Cuál es la función del ABS?",
+    "options": [
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      },
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      },
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant?",
+    "es": "¿Qué documento debe llevar consigo al conducir?",
+    "options": [
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      },
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      },
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation?",
+    "es": "¿Para qué sirve el triángulo de señalización?",
+    "options": [
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      },
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant?",
+    "es": "¿Cuándo debe usar el intermitente?",
+    "options": [
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      },
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      },
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc la nuit ?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos  de noche ?",
+    "options": [
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      },
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération en ville ?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana  en ciudad ?",
+    "options": [
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      },
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      },
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza?",
+    "options": [
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      },
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence sur autoroute ?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia  en autopista ?",
+    "options": [
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire?",
+    "es": "En carretera mojada, ¿qué debe hacer?",
+    "options": [
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      },
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu?",
+    "es": "¿Qué significa una línea blanca continua en el centro?",
+    "options": [
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      },
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización?",
+    "options": [
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      },
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant?",
+    "es": "¿Qué hacer si está cansado al volante?",
+    "options": [
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville en ville ?",
+    "es": "¿Cuándo colocar el triángulo en ciudad  en ciudad ?",
+    "options": [
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      },
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca?",
+    "options": [
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      },
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares?",
+    "es": "¿Cuándo hay que encender las luces?",
+    "options": [
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant la nuit ?",
+    "es": "¿Qué significa el semáforo rojo intermitente  de noche ?",
+    "options": [
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      },
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture?",
+    "es": "¿Cuándo hay que llevar el cinturón?",
+    "options": [
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      },
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      },
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS sur autoroute ?",
+    "es": "¿Cuál es la función del ABS  en autopista ?",
+    "options": [
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      },
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      },
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant en ville ?",
+    "es": "¿Qué documento debe llevar consigo al conducir  en ciudad ?",
+    "options": [
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      },
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      },
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation?",
+    "es": "¿Para qué sirve el triángulo de señalización?",
+    "options": [
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      },
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant?",
+    "es": "¿Cuándo debe usar el intermitente?",
+    "options": [
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      },
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      },
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos?",
+    "options": [
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca?",
+    "options": [
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      },
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana?",
+    "options": [
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      },
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      },
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza?",
+    "options": [
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      },
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence en ville ?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia  en ciudad ?",
+    "options": [
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire?",
+    "es": "En carretera mojada, ¿qué debe hacer?",
+    "options": [
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      },
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu?",
+    "es": "¿Qué significa una línea blanca continua en el centro?",
+    "options": [
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      },
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation sur autoroute ?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización  en autopista ?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant?",
+    "es": "¿Qué hacer si está cansado al volante?",
+    "options": [
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      },
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      },
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville?",
+    "es": "¿Cuándo colocar el triángulo en ciudad?",
+    "options": [
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      },
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca?",
+    "options": [
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      },
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares en ville ?",
+    "es": "¿Cuándo hay que encender las luces  en ciudad ?",
+    "options": [
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      },
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant?",
+    "es": "¿Qué significa el semáforo rojo intermitente?",
+    "options": [
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      },
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture?",
+    "es": "¿Cuándo hay que llevar el cinturón?",
+    "options": [
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      },
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      },
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS?",
+    "es": "¿Cuál es la función del ABS?",
+    "options": [
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      },
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      },
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant?",
+    "es": "¿Qué documento debe llevar consigo al conducir?",
+    "options": [
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      },
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      },
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation?",
+    "es": "¿Para qué sirve el triángulo de señalización?",
+    "options": [
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      },
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant en ville ?",
+    "es": "¿Cuándo debe usar el intermitente  en ciudad ?",
+    "options": [
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      },
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos?",
+    "options": [
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc la nuit ?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca  de noche ?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      },
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      },
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana?",
+    "options": [
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      },
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      },
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza?",
+    "options": [
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia?",
+    "options": [
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      },
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire?",
+    "es": "En carretera mojada, ¿qué debe hacer?",
+    "options": [
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu en ville ?",
+    "es": "¿Qué significa una línea blanca continua en el centro  en ciudad ?",
+    "options": [
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      },
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant?",
+    "es": "¿Qué hacer si está cansado al volante?",
+    "options": [
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      },
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville?",
+    "es": "¿Cuándo colocar el triángulo en ciudad?",
+    "options": [
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      },
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche sur autoroute ?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca  en autopista ?",
+    "options": [
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares?",
+    "es": "¿Cuándo hay que encender las luces?",
+    "options": [
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      },
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada?",
+    "options": [
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant en ville ?",
+    "es": "¿Qué significa el semáforo rojo intermitente  en ciudad ?",
+    "options": [
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      },
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      },
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture la nuit ?",
+    "es": "¿Cuándo hay que llevar el cinturón  de noche ?",
+    "options": [
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      },
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      },
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS?",
+    "es": "¿Cuál es la función del ABS?",
+    "options": [
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      },
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      },
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant?",
+    "es": "¿Qué documento debe llevar consigo al conducir?",
+    "options": [
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      },
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      },
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation?",
+    "es": "¿Para qué sirve el triángulo de señalización?",
+    "options": [
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      },
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      },
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant?",
+    "es": "¿Cuándo debe usar el intermitente?",
+    "options": [
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      },
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      },
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos?",
+    "options": [
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc en ville ?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca  en ciudad ?",
+    "options": [
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      },
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération sur autoroute ?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana  en autopista ?",
+    "options": [
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      },
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      },
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza?",
+    "options": [
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      },
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      },
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia?",
+    "options": [
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      },
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire?",
+    "es": "En carretera mojada, ¿qué debe hacer?",
+    "options": [
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu?",
+    "es": "¿Qué significa una línea blanca continua en el centro?",
+    "options": [
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la priorité à une intersection sans signalisation?",
+    "es": "¿Cuál es la prioridad en una intersección sin señalización?",
+    "options": [
+      {
+        "fr": "Priorité au plus rapide",
+        "es": "Prioridad al más rápido",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à gauche",
+        "es": "Prioridad a la izquierda",
+        "correct": false
+      },
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité aux véhicules lourds",
+        "es": "Prioridad a vehículos pesados",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que faire si vous êtes fatigué au volant en ville ?",
+    "es": "¿Qué hacer si está cansado al volante  en ciudad ?",
+    "options": [
+      {
+        "fr": "Ouvrir les fenêtres et continuer",
+        "es": "Abrir ventanas y continuar",
+        "correct": false
+      },
+      {
+        "fr": "Boire du café et continuer",
+        "es": "Tomar café y continuar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter et se reposer",
+        "es": "Parar y descansar",
+        "correct": true
+      },
+      {
+        "fr": "Continuer sans pause",
+        "es": "Continuar sin pausa",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand placer le triangle de signalisation en ville?",
+    "es": "¿Cuándo colocar el triángulo en ciudad?",
+    "options": [
+      {
+        "fr": "Quand on stationne",
+        "es": "Cuando estaciona",
+        "correct": false
+      },
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "En cas de panne ou accident",
+        "es": "En caso de avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Pour signaler une fête",
+        "es": "Para señalizar una fiesta",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie un panneau bleu carré avec flèche blanche?",
+    "es": "¿Qué significa una señal azul cuadrada con flecha blanca?",
+    "options": [
+      {
+        "fr": "Direction obligatoire",
+        "es": "Dirección obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Stationnement autorisé",
+        "es": "Aparcamiento permitido",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de tourner",
+        "es": "Prohibido girar",
+        "correct": false
+      },
+      {
+        "fr": "Fin d'obligation",
+        "es": "Fin de obligación",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand faut‑il allumer les phares?",
+    "es": "¿Cuándo hay que encender las luces?",
+    "options": [
+      {
+        "fr": "Jamais",
+        "es": "Nunca",
+        "correct": false
+      },
+      {
+        "fr": "À l'aube et au crépuscule",
+        "es": "Al amanecer y al anochecer",
+        "correct": true
+      },
+      {
+        "fr": "Seulement en autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel comportement en cas de rond‑point non signalé?",
+    "es": "¿Qué comportamiento en una rotonda no señalizada?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": true
+      },
+      {
+        "fr": "Priorité aux véhicules sur le rond‑point",
+        "es": "Prioridad a vehículos en la rotonda",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter avant d'entrer",
+        "es": "Pararse antes de entrar",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer pour entrer",
+        "es": "Acelerar para entrar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le feu rouge clignotant sur autoroute ?",
+    "es": "¿Qué significa el semáforo rojo intermitente  en autopista ?",
+    "options": [
+      {
+        "fr": "Arrêt obligatoire",
+        "es": "Parada obligatoria",
+        "correct": true
+      },
+      {
+        "fr": "Feu piéton",
+        "es": "Semáforo de peatones",
+        "correct": false
+      },
+      {
+        "fr": "Tourner à droite seulement",
+        "es": "Girar a la derecha solo",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et passer",
+        "es": "Reducir y pasar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand doit‑on porter la ceinture?",
+    "es": "¿Cuándo hay que llevar el cinturón?",
+    "options": [
+      {
+        "fr": "Seulement sur autoroute",
+        "es": "Solo en autopista",
+        "correct": false
+      },
+      {
+        "fr": "Seulement à l'avant",
+        "es": "Solo delante",
+        "correct": false
+      },
+      {
+        "fr": "Toujours",
+        "es": "Siempre",
+        "correct": true
+      },
+      {
+        "fr": "Seulement si la police le demande",
+        "es": "Solo si la policía lo solicita",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le rôle de l'ABS en ville ?",
+    "es": "¿Cuál es la función del ABS  en ciudad ?",
+    "options": [
+      {
+        "fr": "Contrôler la vitesse",
+        "es": "Controlar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Rendre la suspension plus dure",
+        "es": "Endurecer la suspensión",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la puissance du moteur",
+        "es": "Aumentar potencia del motor",
+        "correct": false
+      },
+      {
+        "fr": "Empêcher le blocage des roues au freinage",
+        "es": "Evitar el bloqueo de las ruedas al frenar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel document devez‑vous avoir sur vous en conduisant?",
+    "es": "¿Qué documento debe llevar consigo al conducir?",
+    "options": [
+      {
+        "fr": "Le carnet de vaccination",
+        "es": "El carnet de vacunación",
+        "correct": false
+      },
+      {
+        "fr": "La carte grise du véhicule",
+        "es": "La tarjeta de circulación del vehículo",
+        "correct": true
+      },
+      {
+        "fr": "Le passeport",
+        "es": "El pasaporte",
+        "correct": false
+      },
+      {
+        "fr": "Le permis de conduire",
+        "es": "El permiso de conducir",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "À quoi sert le triangle de signalisation?",
+    "es": "¿Para qué sirve el triángulo de señalización?",
+    "options": [
+      {
+        "fr": "Signaler une panne ou accident",
+        "es": "Señalizar una avería o accidente",
+        "correct": true
+      },
+      {
+        "fr": "Marquer une place de parking",
+        "es": "Señalizar un parking",
+        "correct": false
+      },
+      {
+        "fr": "Décorer le véhicule",
+        "es": "Decorar el vehículo",
+        "correct": false
+      },
+      {
+        "fr": "Augmenter la visibilité du véhicule",
+        "es": "Aumentar la visibilidad",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Quand devez‑vous utiliser le clignotant?",
+    "es": "¿Cuándo debe usar el intermitente?",
+    "options": [
+      {
+        "fr": "Quand il pleut",
+        "es": "Cuando llueve",
+        "correct": false
+      },
+      {
+        "fr": "Quand on freine",
+        "es": "Cuando frena",
+        "correct": false
+      },
+      {
+        "fr": "Seulement la nuit",
+        "es": "Solo de noche",
+        "correct": false
+      },
+      {
+        "fr": "Quand on change de direction",
+        "es": "Cuando cambia de dirección",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quel est le taux maximum d’alcoolémie autorisé au Maroc?",
+    "es": "¿Cuál es la tasa máxima de alcohol en sangre permitida en Marruecos?",
+    "options": [
+      {
+        "fr": "0 g/l",
+        "es": "0 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,5 g/l",
+        "es": "0,5 g/l",
+        "correct": false
+      },
+      {
+        "fr": "0,2 g/l de sang",
+        "es": "0,2 g/l de sangre",
+        "correct": true
+      },
+      {
+        "fr": "0,8 g/l",
+        "es": "0,8 g/l",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie le panneau rond rouge avec un trait blanc?",
+    "es": "¿Qué significa la señal redonda roja con una franja blanca?",
+    "options": [
+      {
+        "fr": "Priorité à droite",
+        "es": "Prioridad a la derecha",
+        "correct": false
+      },
+      {
+        "fr": "Sens obligatoire",
+        "es": "Sentido obligatorio",
+        "correct": false
+      },
+      {
+        "fr": "Fin d’interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction d’entrer",
+        "es": "Prohibido entrar",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Quelle est la vitesse maximale en agglomération la nuit ?",
+    "es": "¿Cuál es la velocidad máxima en zona urbana  de noche ?",
+    "options": [
+      {
+        "fr": "90 km/h",
+        "es": "90 km/h",
+        "correct": false
+      },
+      {
+        "fr": "30 km/h",
+        "es": "30 km/h",
+        "correct": false
+      },
+      {
+        "fr": "70 km/h",
+        "es": "70 km/h",
+        "correct": false
+      },
+      {
+        "fr": "50 km/h",
+        "es": "50 km/h",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que faites‑vous quand le feu est vert mais un piéton traverse encore en ville ?",
+    "es": "¿Qué hace cuando el semáforo está en verde pero el peatón aún cruza  en ciudad ?",
+    "options": [
+      {
+        "fr": "Doubler le piéton",
+        "es": "Adelantar al peatón",
+        "correct": false
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "Attendre que le piéton soit hors de la chaussée",
+        "es": "Esperar a que el peatón salga de la calzada",
+        "correct": true
+      },
+      {
+        "fr": "Klaxonner et passer",
+        "es": "Tocar el claxon y pasar",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Que devez‑vous faire si vous entendez une sirène d’un véhicule d’urgence?",
+    "es": "¿Qué debe hacer si escucha una sirena de un vehículo de emergencia?",
+    "options": [
+      {
+        "fr": "Ignorer",
+        "es": "Ignorar",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et s'écarter pour laisser passer",
+        "es": "Reducir y apartarse para dejar pasar",
+        "correct": true
+      },
+      {
+        "fr": "Accélérer",
+        "es": "Acelerar",
+        "correct": false
+      },
+      {
+        "fr": "S'arrêter au milieu de la route",
+        "es": "Pararse en medio de la carretera",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "fr": "Sur route mouillée, que faut‑il faire sur autoroute ?",
+    "es": "En carretera mojada, ¿qué debe hacer  en autopista ?",
+    "options": [
+      {
+        "fr": "Augmenter la vitesse",
+        "es": "Aumentar la velocidad",
+        "correct": false
+      },
+      {
+        "fr": "Freiner brusquement",
+        "es": "Frenar bruscamente",
+        "correct": false
+      },
+      {
+        "fr": "Doubler rapidement",
+        "es": "Adelantar rápidamente",
+        "correct": false
+      },
+      {
+        "fr": "Ralentir et augmenter la distance de sécurité",
+        "es": "Reducir y aumentar distancia de seguridad",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "fr": "Que signifie une ligne blanche continue au milieu?",
+    "es": "¿Qué significa una línea blanca continua en el centro?",
+    "options": [
+      {
+        "fr": "Fin d'interdiction",
+        "es": "Fin de prohibición",
+        "correct": false
+      },
+      {
+        "fr": "Interdiction de dépasser",
+        "es": "Prohibido adelantar",
+        "correct": true
+      },
+      {
+        "fr": "Autorisation de dépasser",
+        "es": "Permitido adelantar",
+        "correct": false
+      },
+      {
+        "fr": "Séparation de voies seulement la nuit",
+        "es": "Separación solo por la noche",
+        "correct": false
+      }
+    ]
+  }
+];
+
+
+let index=0, score=0, mode='practice', examAnswers=[];
+const qnum = document.getElementById('qnum');
+const qfr = document.getElementById('qfr');
+const qes = document.getElementById('qes');
+const optionsDiv = document.getElementById('options');
+const nextBtn = document.getElementById('next');
+const showBtn = document.getElementById('showAnswer');
+const restartBtn = document.getElementById('restart');
+const modeSel = document.getElementById('mode');
+const qcount = document.getElementById('qcount');
+const resultBox = document.getElementById('result');
+const mainBox = document.getElementById('main');
+const scoreDiv = document.getElementById('score');
+const retryBtn = document.getElementById('retry');
+const shuffleBtn = document.getElementById('shuffle');
+
+function start(){
+  index=0; score=0; examAnswers=[];
+  mode = modeSel.value;
+  qcount.textContent = QUESTIONS.length + ' preguntas';
+  if(mode === 'exam') shuffleArray(QUESTIONS);
+  showQuestion();
+  resultBox.classList.add('hidden');
+  mainBox.querySelector('#qbox').classList.remove('hidden');
+}
+
+function showQuestion(){
+  const q = QUESTIONS[index];
+  qnum.textContent = 'Pregunta ' + (index+1) + ' / ' + QUESTIONS.length;
+  qfr.textContent = q.fr;
+  qes.textContent = q.es;
+  optionsDiv.innerHTML = '';
+  let opts = q.options.map(o=>Object.assign({},o));
+  shuffleArray(opts);
+  opts.forEach((opt,i)=>{
+    const div = document.createElement('div');
+    div.className='option';
+    div.dataset.correct = opt.correct ? '1' : '0';
+    div.innerHTML = '<strong>' + String.fromCharCode(65+i) + ') ' + opt.fr + '</strong><div style="font-size:13px;color:#333;margin-top:6px;">' + opt.es + '</div>';
+    div.addEventListener('click', ()=> selectOption(div,opt));
+    optionsDiv.appendChild(div);
+  });
+  if(mode === 'exam') showBtn.style.display='none'; else showBtn.style.display='inline-block';
+}
+
+function selectOption(div,opt){
+  const isCorrect = opt.correct;
+  if(mode === 'practice'){
+    [...optionsDiv.children].forEach(ch => ch.classList.remove('correct','wrong'));
+    if(isCorrect){ div.classList.add('correct'); score++; }
+    else{ div.classList.add('wrong'); for(const ch of optionsDiv.children){ if(ch.dataset.correct === '1') ch.classList.add('correct'); } }
+    setTimeout(()=>{ index++; if(index>=QUESTIONS.length) finish(); else showQuestion(); }, 700);
+  } else {
+    examAnswers.push({qIndex:index, chosen:opt, correct: opt.correct});
+    [...optionsDiv.children].forEach(ch=>ch.style.pointerEvents='none');
+    setTimeout(()=>{ index++; if(index>=QUESTIONS.length) finish(); else showQuestion(); }, 350);
+  }
+}
+
+function finish(){
+  if(mode === 'practice'){
+    scoreDiv.innerHTML = `Has acertado ${score} de ${QUESTIONS.length}.`;
+  } else {
+    const corrects = examAnswers.filter(a=>a.correct).length;
+    scoreDiv.innerHTML = `Examen: ${corrects} de ${QUESTIONS.length} correctas.`;
+  }
+  mainBox.querySelector('#qbox').classList.add('hidden');
+  resultBox.classList.remove('hidden');
+}
+
+nextBtn.addEventListener('click', ()=>{ index++; if(index>=QUESTIONS.length) finish(); else showQuestion(); });
+showBtn.addEventListener('click', ()=>{ for(const ch of optionsDiv.children){ if(ch.dataset.correct === '1') ch.classList.add('correct'); } });
+restartBtn.addEventListener('click', start);
+retryBtn.addEventListener('click', ()=>{ mainBox.querySelector('#qbox').classList.remove('hidden'); resultBox.classList.add('hidden'); start(); });
+modeSel.addEventListener('change', start);
+shuffleBtn.addEventListener('click', ()=>{ shuffleArray(QUESTIONS); start(); });
+
+start();
+</script>
+</body>
+</html>
